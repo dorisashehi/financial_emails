@@ -2,6 +2,7 @@
 import argparse
 import logging
 import json
+from output import save_results
 
 from pathlib import Path
 
@@ -149,6 +150,7 @@ def process_document(
         )
 
 
+
 def main():
 
     logging.basicConfig(
@@ -156,8 +158,9 @@ def main():
         format="%(levelname)s: %(message)s"
     )
 
-    # Reduce unnecessary SDK request logging.
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpx").setLevel(
+        logging.WARNING
+    )
 
     parser = argparse.ArgumentParser(
         description="Hybrid financial document extractor"
@@ -170,31 +173,31 @@ def main():
         help="Folder containing text documents"
     )
 
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("results.jsonl"),
+        help="Path to the output JSONL file"
+    )
+
     args = parser.parse_args()
 
     documents = load_documents(args.input)
 
     if not documents:
-
         logger.warning("No text documents found.")
         return
+
+    # Prevent accidentally overwriting an input document.
+    if args.output.suffix.lower() != ".jsonl":
+        parser.error("Output file must have a .jsonl extension.")
 
     try:
         extractor = LLMExtractor()
 
     except ValueError:
-
+        extractor = None
         logger.error("Groq configuration is missing.")
-
-        for document in documents:
-            record = create_fallback_record(
-                "Groq API configuration is missing"
-            )
-
-            print(f"\nProcessing: {document.filename}")
-            print(record.model_dump_json(indent=2))
-
-        return
 
     results = []
 
@@ -204,10 +207,18 @@ def main():
         print(f"Processing: {document.filename}")
         print("=" * 60)
 
-        record = process_document(
-            document,
-            extractor
-        )
+        if extractor is None:
+
+            record = create_fallback_record(
+                "Groq API configuration is missing"
+            )
+
+        else:
+
+            record = process_document(
+                document,
+                extractor
+            )
 
         results.append(record)
 
@@ -218,6 +229,12 @@ def main():
                 ensure_ascii=False
             )
         )
+
+    # Stage 7: Save all validated records.
+    save_results(
+        results,
+        args.output
+    )
 
     review_count = sum(
         record.needs_human_review
@@ -237,6 +254,10 @@ def main():
 
     print(
         f"Human review required: {review_count}"
+    )
+
+    print(
+        f"Output saved to: {args.output.resolve()}"
     )
 
 

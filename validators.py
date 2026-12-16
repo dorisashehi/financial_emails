@@ -435,6 +435,53 @@ def verify_date_evidence(
     }
 
 
+def payment_terms_are_linked(
+    original_text: str,
+    base_date: str,
+    payment_terms: int
+) -> bool:
+    """Verify that payment terms and base date are linked."""
+
+    text = clean_text(original_text)
+
+    pattern = re.compile(
+        r"\b(\d+)\s+(?:calendar\s+)?days?\s+"
+        r"(?:from|after)\s+"
+        r"(?:the\s+)?date\s+of\s+"
+        r"(?:this|the)\s+"
+        r"(?:email|invoice|notice)"
+        r"\s*,?\s*(?:which\s+is|dated|is|:)\s*"
+        r"([^.!?;\n]+)",
+        re.IGNORECASE
+    )
+
+    linked_terms = []
+
+    for match in pattern.finditer(text):
+
+        days = int(match.group(1))
+
+        date_text = match.group(2).strip()
+
+        parsed_date = parse_source_date(date_text)
+
+        if parsed_date is None:
+            return False
+
+        linked_terms.append(
+            (days, parsed_date.isoformat())
+        )
+
+    return (
+        bool(linked_terms)
+        and all(
+            days == payment_terms
+            and source_date == base_date
+            for days, source_date in linked_terms
+        )
+    )
+
+
 def verify_due_date(
     extraction: LLMExtraction,
     candidates: ExtractionCandidates,
@@ -487,15 +534,17 @@ def verify_due_date(
 
         # Require the relative terms and base date
         # to be connected in the supporting evidence.
-        if not verify_date_evidence(
+
+        if not payment_terms_are_linked(
+            original_text,
             base_date,
-            terms_evidence,
-            original_text
+            payment_terms
         ):
             return None, (
                 "Payment terms could not be linked "
                 "to the base date"
             )
+
 
         try:
             calculated_date = (
@@ -681,3 +730,4 @@ def verify_extraction(
         reference=reference,
         issues=list(dict.fromkeys(issues))
     )
+
