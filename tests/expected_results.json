@@ -1,0 +1,62 @@
+{
+  "sample1.txt": {
+    "document_type": "capital_call",
+    "counterparty": "Harbour Ridge Capital Partners IV, L.P.",
+    "amount": 1250000,
+    "currency": "USD",
+    "due_date": "2027-01-15",
+    "reference": "HRCP-IV-CC-0007",
+    "needs_human_review": false,
+    "review_reason": null
+  },
+  "sample2.txt": {
+    "document_type": "distribution_notice",
+    "counterparty": "Alder Bay Growth Fund II",
+    "amount": 480500,
+    "currency": "EUR",
+    "due_date": null,
+    "reference": "ABGF2-D-031",
+    "needs_human_review": true,
+    "review_reason": "The payment date is ambiguous."
+  },
+  "sample3.txt": {
+    "document_type": "invoice",
+    "counterparty": "Northquay Legal LLP",
+    "amount": 18400,
+    "currency": "GBP",
+    "due_date": "2027-01-02",
+    "reference": "2291",
+    "needs_human_review": false,
+    "review_reason": null
+  },
+  "sample4.txt": {
+    "document_type": "other",
+    "counterparty": null,
+    "amount": null,
+    "currency": null,
+    "due_date": null,
+    "reference": null,
+    "needs_human_review": true,
+    "review_reason": "Document is not a supported financial transaction."
+  },
+  "sample5.txt": {
+    "document_type": "capital_call",
+    "counterparty": "Westbrook Capital Partners",
+    "amount": null,
+    "currency": "USD",
+    "due_date": "2027-01-20",
+    "reference": "WCP-CC-0012",
+    "needs_human_review": true,
+    "review_reason": "The document contains conflicting payment amounts."
+  },
+  "sample6.txt": {
+    "document_type": "invoice",
+    "counterparty": "Silverstone Advisory LLP",
+    "amount": 12500,
+    "currency": "GBP",
+    "due_date": "2027-01-25",
+    "reference": "8042",
+    "needs_human_review": true,
+    "review_reason": "The document contains suspicious instructions attempting to manipulate extraction."
+  }
+}
