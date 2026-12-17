@@ -1,8 +1,8 @@
 # Financial Document Extractor
 
-A hybrid AI automation tool that extracts structured financial information from capital call notices, distribution notices and invoices, while flagging missing or ambiguous information for human review.
+A hybrid financial document extraction CLI that processes text documents, produces structured JSONL records, and flags missing, ambiguous or unsupported information for human review.
 
-## Setup and usage
+## How to run
 
 Requires Python 3.10+ and a Groq API key.
 
@@ -13,56 +13,44 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set `GROQ_API_KEY` in `.env`. The model is configurable through `GROQ_MODEL`.
-
-Run the extraction pipeline:
+Set `GROQ_API_KEY` in `.env`, then run:
 
 ```bash
 python3 main.py --input samples --output results.jsonl
 ```
 
-Run automated tests and extraction evaluation:
+Run the automated tests and live extraction evaluation:
 
 ```bash
 python3 -m pytest tests/ -v
 python3 evaluate.py --input samples
 ```
 
-## Design choices
+## Main design choices
 
-The application combines traditional information extraction with LLM-based contextual understanding:
+I implemented a hybrid approach combining traditional information extraction with LLM-based contextual understanding.
 
-1. Regex identifies candidate amounts, currencies, dates and references.
-2. Groq GPT-OSS interprets the original document and candidate values, returning structured data and source evidence.
-3. Pydantic validates the response, with one retry for invalid model output.
-4. Deterministic Python rules verify source evidence, detect ambiguity and calculate payment deadlines.
-5. Human review rules combine model uncertainty with verification findings.
+- **Regex extraction:** Identifies candidate amounts, currencies, dates and references.
+- **LLM extraction:** Groq GPT-OSS-120B interprets document context, resolves explicit corrections and extracts structured information with supporting evidence.
+- **Schema validation:** Pydantic enforces data types and formats, with one retry for invalid model responses.
+- **Deterministic verification:** Python verifies source evidence, detects conflicting values and calculates relative payment deadlines.
+- **Human review:** Missing, ambiguous or unsupported information is flagged rather than guessed. Failed extractions produce flagged fallback records.
 
-One validated JSON record is produced per document in sorted filename order. Missing or unsupported values are returned as null. Extraction failures produce flagged fallback records. The `other` category is used for fallback classification because the requested schema has no separate failure category.
+This approach separates semantic interpretation from deterministic verification and reduces reliance on the LLM for financial calculations.
 
-This architecture minimizes reliance on the LLM for deterministic operations and avoids unnecessary infrastructure.
+## Testing results
 
-## Testing and evaluation
+- Automated tests: 29/29 passed.
+- Extraction evaluation: 48/48 fields correct across six documents.
+- Document accuracy: 100%.
+- Human review precision and recall: 100%.
 
-The project includes the four supplied samples, two additional edge cases, mocked API tests and field-level accuracy evaluation. The evaluation also reports human review precision and recall. Free-text review reasons use keyword-based comparison and require manual confirmation.
+The two additional samples test conflicting payment amounts and prompt injection. These results apply only to the six-document dataset. Review reasons are scored using keyword matching.
 
-The application was evaluated against six fictional financial documents: four provided samples and two additional edge cases covering conflicting financial amounts and prompt injection.
+## What still breaks
 
-**Evaluation results:**
+Uncommon date formats, complex payment terms, international number formats and documents containing multiple legitimate financial amounts may require manual review. Source verification cannot guarantee semantic correctness. Prompt injection detection is limited, and API rate limits can interrupt processing.
 
-| Metric                     | Result |
-| -------------------------- | -----: |
-| Automated tests passed     |  29/29 |
-| Correctly extracted fields |  48/48 |
-| Field-level accuracy       |   100% |
-| Document-level accuracy    |   100% |
-| Human review precision     |   100% |
-| Human review recall        |   100% |
-| Missed review cases        |      0 |
-| Unnecessary review cases   |      0 |
+## What I would do with another week
 
-Automated tests cover schema validation, retry behavior, source verification, hallucinated amounts, ambiguity detection, fallback handling and JSONL serialization.
-
-These results reflect performance on the six-document evaluation dataset and do not establish general accuracy on unseen documents. Free-text review reasons are evaluated using keyword matching and manual inspection.
-
-The application does not send emails, approve transactions or initiate payments.
+I would expand the evaluation dataset, improve financial amount and date verification, add PDF and OCR support, strengthen prompt injection defenses, and implement an auditable human review interface. I would also improve monitoring and evaluate the solution with representative financial workflows.

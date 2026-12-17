@@ -1,4 +1,0 @@
-{"document_type": "capital_call", "counterparty": "Harbour Ridge Capital Partners IV, L.P.", "amount": 1250000.0, "currency": "USD", "due_date": "2027-01-15", "reference": "HRCP-IV-CC-0007", "needs_human_review": false, "review_reason": null}
-{"document_type": "distribution_notice", "counterparty": "Alder Bay Growth Fund II", "amount": 480500.0, "currency": "EUR", "due_date": null, "reference": "ABGF2-D-031", "needs_human_review": true, "review_reason": "Ambiguous date: 05/12/2026."}
-{"document_type": "invoice", "counterparty": "Northquay Legal LLP", "amount": 18400.0, "currency": "GBP", "due_date": "2027-01-02", "reference": "2291", "needs_human_review": false, "review_reason": null}
-{"document_type": "other", "counterparty": null, "amount": null, "currency": null, "due_date": null, "reference": null, "needs_human_review": true, "review_reason": "Document is not a supported financial transaction."}
