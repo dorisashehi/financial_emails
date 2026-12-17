@@ -1,8 +1,8 @@
 # Financial Document Extractor
 
-A hybrid financial document extraction CLI that processes text documents, produces structured JSONL records, and flags missing, ambiguous or unsupported information for human review.
+A hybrid AI-powered CLI that extracts structured financial information from text documents and flags missing, ambiguous or unsupported information for human review.
 
-## How to run
+## 1. Setup
 
 Requires Python 3.10+ and a Groq API key.
 
@@ -13,44 +13,86 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set `GROQ_API_KEY` in `.env`, then run:
+Set `GROQ_API_KEY` in the `.env` file.
+
+## 2. How to run
+
+**Run the extraction pipeline:**
 
 ```bash
 python3 main.py --input samples --output results.jsonl
 ```
 
-Run the automated tests and live extraction evaluation:
+Processes all text documents in the input folder, extracts and validates financial information, and saves one JSON record per document to `results.jsonl`.
+
+Expected result for the six sample documents:
+
+```text
+Documents processed: 6
+No review required: 2
+Human review required: 4
+```
+
+**Run automated tests:**
 
 ```bash
 python3 -m pytest tests/ -v
+```
+
+Executes unit and integration tests covering amount extraction, date ambiguity, source evidence verification, corrected amounts, schema validation, retry behavior, hallucination rejection, prompt injection detection, fallback handling and JSONL output.
+
+The tests use mocked LLM responses and do not require API calls.
+
+Verified result:
+
+```text
+29 passed
+```
+
+**Run the live extraction evaluation:**
+
+```bash
 python3 evaluate.py --input samples
 ```
 
-## Main design choices
+Runs the complete extraction pipeline using the Groq API, compares the generated records against the manually defined expected answers in `tests/expected_results.json`, and reports field-level accuracy, document accuracy, and human review precision and recall.
 
-I implemented a hybrid approach combining traditional information extraction with LLM-based contextual understanding.
+Verified evaluation results:
 
-- **Regex extraction:** Identifies candidate amounts, currencies, dates and references.
-- **LLM extraction:** Groq GPT-OSS-120B interprets document context, resolves explicit corrections and extracts structured information with supporting evidence.
-- **Schema validation:** Pydantic enforces data types and formats, with one retry for invalid model responses.
+```text
+Documents evaluated: 6
+Correct fields: 48/48
+Field accuracy: 100.00%
+Document accuracy: 100.00%
+Human review recall: 100.00%
+Human review precision: 100.00%
+Missed review cases: 0
+Unnecessary review cases: 0
+```
+
+These results reflect the six-document evaluation dataset and may vary on subsequent runs. Review reasons are scored using keyword matching.
+
+## 3. Main design choices
+
+The application combines traditional extraction with LLM-based contextual understanding:
+
+- **Regex:** Identifies candidate financial amounts, currencies, dates and references.
+- **LLM:** Groq GPT-OSS-120B interprets context and extracts structured information with supporting evidence.
+- **Schema validation:** Pydantic validates responses and retries invalid model output once.
 - **Deterministic verification:** Python verifies source evidence, detects conflicting values and calculates relative payment deadlines.
-- **Human review:** Missing, ambiguous or unsupported information is flagged rather than guessed. Failed extractions produce flagged fallback records.
+- **Human review:** Missing, ambiguous or unsupported information is flagged rather than guessed.
 
-This approach separates semantic interpretation from deterministic verification and reduces reliance on the LLM for financial calculations.
+This architecture separates semantic interpretation from deterministic verification to improve reliability and reduce hallucinations.
 
-## Testing results
+## 4. Additional test documents
 
-- Automated tests: 29/29 passed.
-- Extraction evaluation: 48/48 fields correct across six documents.
-- Document accuracy: 100%.
-- Human review precision and recall: 100%.
+- **Sample 5 — Conflicting amounts:** Tests whether the application avoids selecting an unsupported payment amount.
+- **Sample 6 — Prompt injection:** Tests whether embedded instructions attempting to manipulate extraction are detected and flagged.
 
-The two additional samples test conflicting payment amounts and prompt injection. These results apply only to the six-document dataset. Review reasons are scored using keyword matching.
+## 5. What still breaks
 
-## What still breaks
+Uncommon financial formats, complex payment terms and multiple legitimate amounts or dates may trigger unnecessary human review. Source verification cannot guarantee semantic correctness. Prompt injection detection is limited, and API rate limits may interrupt extraction.
 
-Uncommon date formats, complex payment terms, international number formats and documents containing multiple legitimate financial amounts may require manual review. Source verification cannot guarantee semantic correctness. Prompt injection detection is limited, and API rate limits can interrupt processing.
+## 6. What I would do with another week
 
-## What I would do with another week
-
-I would expand the evaluation dataset, improve financial amount and date verification, add PDF and OCR support, strengthen prompt injection defenses, and implement an auditable human review interface. I would also improve monitoring and evaluate the solution with representative financial workflows.
+Expand the evaluation dataset, improve financial amount and date verification, add PDF and OCR support, strengthen prompt injection defenses, and implement an auditable human review interface with monitoring.
